@@ -34,6 +34,6 @@ export default async function handler(req, res){
     return send(res, 200, out);
   } catch (e){
     console.error('submit', e);
-    return send(res, 500, { ok: false, error: 'Cevaplar kaydedilemedi. Lütfen “Tekrar gönder”e basın.' });
+    return send(res, 500, { ok: false, error: 'Cevaplar kaydedilemedi. Lütfen “Tekrar gönder”e basın.', detay: String(e && e.message || e).slice(0, 160) });
   }
 }

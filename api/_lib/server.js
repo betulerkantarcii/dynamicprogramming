@@ -1,6 +1,6 @@
 /* Sunucu tarafı ortak işlevler: ayarlar, Vercel Blob depolama, imza, HTTP yardımcıları. */
 import crypto from 'node:crypto';
-import { put, get, head, list } from '@vercel/blob';
+import { put, get, head, list, BlobNotFoundError } from '@vercel/blob';
 
 export const SETTINGS = {
   examId: (process.env.EXAM_ID || 'DP-SINAV-1').trim(),
@@ -51,11 +51,19 @@ export function passwordOk(given){
 
 /* ---------- Vercel Blob (özel/gizli dosyalar; mağaza "public" ise otomatik uyum) ---------- */
 let ACCESS = process.env.BLOB_ACCESS === 'public' ? 'public' : 'private';
-const accessProblem = e => /access|private|public/i.test(String(e && (e.message || e)));
+const accessProblem = e => !isBlobMissingSafe(e) && /access|private|public/i.test(String(e && (e.message || e)));
+const isBlobMissingSafe = e => !!e && /requested blob does not exist/i.test(e.message || '');
 
+// Gerçek SDK'da hata adı "Error", mesajı "Vercel Blob: The requested blob does not exist" olur.
+const isBlobMissing = e => !!e && (e instanceof BlobNotFoundError || /requested blob does not exist/i.test(e.message || ''));
 export async function exists(pathname){
   try { await head(pathname); return true; }
-  catch (e){ if (e && (e.name === 'BlobNotFoundError' || /not.?found/i.test(e.message || ''))) return false; throw e; }
+  catch (e){ if (isBlobMissing(e)) return false; throw e; }
+}
+/* Kurulum kontrolü için: depoya gerçekten ulaşılabiliyor mu? (olmayan bir dosyayı sorar, 1 basit işlem) */
+export async function storageCheck(){
+  try { await head('dp-sinav/_baglanti-testi.json'); return { ok: true }; }
+  catch (e){ return isBlobMissing(e) ? { ok: true } : { ok: false, hata: String(e && e.message || e).slice(0, 200) }; }
 }
 export async function putJSON(pathname, obj){
   const body = JSON.stringify(obj, null, 2);

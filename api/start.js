@@ -35,6 +35,6 @@ export default async function handler(req, res){
       startedAt, serverNow: Date.now(), sig: signStart(key, startedAt), questions: Q });
   } catch (e){
     console.error('start', e);
-    return send(res, 500, { ok: false, error: 'Sunucu depolamasına ulaşılamadı. Biraz sonra tekrar deneyin.' });
+    return send(res, 500, { ok: false, error: 'Sunucu depolamasına ulaşılamadı. Biraz sonra tekrar deneyin.', detay: String(e && e.message || e).slice(0, 160) });
   }
 }
